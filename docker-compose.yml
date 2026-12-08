@@ -1,0 +1,65 @@
+# HLS high-bitrate late-arrival drill — one command brings up:
+#   origin : stdlib HTTP origin serving two aligned TS tiers + fault admin
+#   drill  : FastAPI control plane /docs, master + variant playlists, engine
+#
+# Usage:
+#   docker compose up --build
+#   open http://localhost:8000/docs   (or http://localhost:8000/console)
+#
+# The origin's media port is also published for direct inspection.
+services:
+  origin:
+    build:
+      context: .
+      dockerfile: origin/Dockerfile
+    image: hls-drill-origin:1.0
+    container_name: hls-drill-origin
+    ports:
+      - "8081:8081"
+    volumes:
+      # Reflect regenerated samples without rebuilding the image.
+      - ./media:/media:ro
+    environment:
+      MEDIA_DIR: /media
+      ORIGIN_PORT: "8081"
+      SEGMENT_COUNT: "12"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=3).status == 200 else 1)"
+      interval: 5s
+      timeout: 4s
+      retries: 10
+      start_period: 2s
+    restart: unless-stopped
+
+  drill:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hls-drill-fastapi:1.0
+    container_name: hls-drill-drill
+    depends_on:
+      origin:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      ORIGIN_BASE_URL: http://origin:8081
+      DRILL_POLL_INTERVAL: "0.1"
+      DRILL_PREFETCH_AHEAD: "2"
+      DRILL_MAX_ATTEMPTS: "3"
+      DRILL_FETCH_TIMEOUT: "20"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).status == 200 else 1)"
+      interval: 5s
+      timeout: 4s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped

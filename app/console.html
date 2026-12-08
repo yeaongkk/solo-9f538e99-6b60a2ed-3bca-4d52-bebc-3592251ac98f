@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLS 高码率晚到演练控制台</title>
+<style>
+  :root { --bg:#0f1420; --panel:#182033; --line:#2a3550; --txt:#e6ebf5; --mut:#93a0bd;
+          --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --accent:#60a5fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:var(--bg); color:var(--txt); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px;
+           align-items:center; flex-wrap:wrap; background:#121a2c; }
+  header h1 { font-size:17px; margin:0; }
+  header a { color:var(--accent); text-decoration:none; }
+  .pill { padding:3px 10px; border-radius:999px; font-weight:600; font-size:12px; border:1px solid var(--line); }
+  .pill.healthy { color:#06281c; background:var(--ok); border-color:var(--ok); }
+  .pill.dropped { color:#3b0a0a; background:var(--bad); border-color:var(--bad); }
+  .pill.idle { color:#1c2436; background:var(--mut); border-color:var(--mut); }
+  main { display:grid; grid-template-columns: 380px 1fr; gap:16px; padding:16px 20px; }
+  @media (max-width: 1000px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:0 0 12px; }
+  label { display:block; font-size:12px; color:var(--mut); margin:8px 0 4px; }
+  input,select,button { font:inherit; }
+  input,select { width:100%; padding:7px 9px; background:#0e1526; color:var(--txt);
+                 border:1px solid var(--line); border-radius:7px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  button { cursor:pointer; border:1px solid var(--line); background:#223052; color:var(--txt);
+            padding:8px 12px; border-radius:7px; font-weight:600; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:#1d4ed8; border-color:#1d4ed8; }
+  button.danger { background:#7f1d1d; border-color:#991b1b; }
+  button.ok { background:#065f46; border-color:#047857; }
+  button.sm { padding:4px 9px; font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .stat { background:#0e1526; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .stat .k { font-size:11px; color:var(--mut); }
+  .stat .v { font-size:20px; font-weight:700; margin-top:2px; word-break:break-all; }
+  .stat .v.small { font-size:13px; font-weight:600; }
+  code,pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  pre { background:#0b1120; border:1px solid var(--line); border-radius:8px; padding:10px;
+        overflow:auto; max-height:260px; font-size:12px; margin:0; white-space:pre-wrap; word-break:break-all; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:5px; font-size:11px; margin:1px 2px;
+         background:#223052; border:1px solid var(--line); }
+  .tag.ready { color:var(--ok); border-color:#14532d; }
+  .tag.missing { color:var(--bad); border-color:#7f1d1d; }
+  .tag.failed { color:var(--bad); }
+  .tag.pending { color:var(--warn); }
+  ul.events { list-style:none; margin:0; padding:0; max-height:340px; overflow:auto; font-size:12px; }
+  ul.events li { padding:5px 8px; border-bottom:1px solid #202a42; font-family:ui-monospace,monospace; }
+  ul.events li .t { color:var(--mut); margin-right:8px; }
+  ul.events li.high_dropped, ul.events li.high_fetch_failed_terminal { background:#3a1414; }
+  ul.events li.high_recovered { background:#0f2e22; }
+  .muted { color:var(--mut); font-size:12px; }
+  a.pl { color:var(--accent); }
+  .spin { opacity:.6; }
+  #toast { position:fixed; right:18px; bottom:18px; background:#223052; border:1px solid var(--accent);
+           padding:10px 14px; border-radius:8px; display:none; max-width:360px; z-index:50; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎞️ HLS 高码率晚到 · 分发演练台</h1>
+  <span id="phasePill" class="pill idle">idle</span>
+  <span class="muted" id="edgeLine"></span>
+  <span style="flex:1"></span>
+  <a href="/docs" target="_blank">📖 Swagger /docs</a>
+  <a href="/openapi.json" target="_blank">openapi.json</a>
+  <label style="margin:0;display:flex;align-items:center;gap:6px;color:var(--mut)">
+    <input type="checkbox" id="auto" checked style="width:auto"> 自动刷新 1s
+  </label>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>① 推进低档清单（主时钟）</h2>
+      <div class="row">
+        <button class="primary" id="adv1">推进 +1 片</button>
+        <button id="adv3">推进 +3 片</button>
+        <button class="danger" id="reset">重置演练</button>
+      </div>
+      <p class="muted" style="margin-bottom:0">低档始终正常推进；每次推进后按“最近三片”重算时间窗与高档准入。</p>
+    </div>
+
+    <div class="card">
+      <h2>② 对指定高档分片注入故障</h2>
+      <label>目标档位</label>
+      <select id="fRend"><option value="high">high（高档 720p）</option><option value="low">low（低档 360p）</option></select>
+      <div class="row">
+        <div>
+          <label>分片序号 index (0–11)</label>
+          <input id="fSeg" type="number" min="0" max="11" value="4">
+        </div>
+        <div>
+          <label>或节目时间秒 (留空用 index)</label>
+          <input id="fTime" type="number" min="0" max="24" step="0.5" placeholder="e.g. 8">
+        </div>
+      </div>
+      <label>故障类型</label>
+      <select id="fKind">
+        <option value="error">error — 源站返回 500 读取失败（持续）</option>
+        <option value="delay">delay — 源站延迟响应（默认单次）</option>
+      </select>
+      <label>延迟秒数（仅 delay）</label>
+      <input id="fDelay" type="number" min="0" max="30" step="0.1" value="2.0">
+      <label style="display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="fOnce" style="width:auto" checked> 单次生效（delay 默认开；error 默认关）
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button class="danger" id="arm">武装故障</button>
+        <button class="ok" id="clearFaults">清除全部故障</button>
+        <button id="retry">重取缺片</button>
+      </div>
+      <div id="faultList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>关键结果</h2>
+      <div class="grid2">
+        <div class="stat"><div class="k">高档实际取片次数 high_fetch_count</div><div class="v" id="kFetch">–</div></div>
+        <div class="stat"><div class="k">恢复时刻 recovered_at (UTC)</div><div class="v small" id="kRecovered">–</div></div>
+        <div class="stat"><div class="k">恢复方式 / 步骤</div><div class="v small" id="kReason">–</div></div>
+        <div class="stat"><div class="k">掉档次数 / 最近掉档时刻</div><div class="v small" id="kDrop">–</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>当前时间窗与高档覆盖</h2>
+      <div id="windowLine" class="muted"></div>
+      <div id="segTags" style="margin-top:8px"></div>
+      <pre id="stateJson" style="margin-top:10px;max-height:220px"></pre>
+    </div>
+
+    <div class="card">
+      <h2>③ 同一份主清单派生的两档清单</h2>
+      <div class="row" style="margin-bottom:8px">
+        <a class="pl sm" href="/hls/master.m3u8" target="_blank"><button class="sm">master.m3u8</button></a>
+        <a class="pl sm" href="/hls/low.m3u8" target="_blank"><button class="sm">low.m3u8</button></a>
+        <a class="pl sm" href="/hls/high.m3u8" target="_blank"><button class="sm">high.m3u8</button></a>
+        <button class="sm" id="refreshPl">刷新清单预览</button>
+      </div>
+      <div class="grid2">
+        <div><div class="muted">master</div><pre id="pMaster"></pre></div>
+        <div><div class="muted">low</div><pre id="pLow"></pre></div>
+      </div>
+      <div style="margin-top:8px"><div class="muted">high（缺片退出时为 503 JSON）</div><pre id="pHigh"></pre></div>
+    </div>
+
+    <div class="card">
+      <h2>事件流</h2>
+      <ul class="events" id="events"></ul>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let timer = null;
+
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  t.style.borderColor = bad ? 'var(--bad)' : 'var(--accent)';
+  setTimeout(() => t.style.display = 'none', 3200);
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  if (!r.ok) { const d = data && data.detail ? data.detail : data; throw new Error(typeof d === 'string' ? d : JSON.stringify(d)); }
+  return data;
+}
+async function post(path, body) {
+  try { return await api(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { toast('请求失败: ' + e.message, true); throw e; }
+}
+
+function tag(i, st) {
+  const cls = st === 'ready' ? 'ready' : (st === 'failed' ? 'failed' : 'pending');
+  return `<span class="tag ${cls}">${i}·${st}</span>`;
+}
+
+async function refresh() {
+  let s;
+  try { s = await api('/api/state'); } catch (e) { return; }
+  const pill = $('phasePill');
+  pill.className = 'pill ' + s.phase; pill.textContent = s.phase;
+  $('edgeLine').textContent = `edge=${s.edge}/${s.segment_count}  窗口 [${s.window.start_index},${s.window.end_index_exclusive}) ` +
+    `节目时间 ${s.window.start_time_s}s–${s.window.end_time_s}s`;
+  $('kFetch').textContent = s.high_fetch_count;
+  $('kRecovered').textContent = s.recovered_at || '—';
+  $('kReason').textContent = s.recovery ? `${s.recovery.reason} @step ${s.recovery.recovery_step}（${s.recovery.drop_duration_s}s）` : '—';
+  $('kDrop').textContent = `${s.drop.count} 次 / ${s.drop.dropped_at || '—'}`;
+  $('windowLine').innerHTML = '窗口分片: ' + s.window.indices.map(i => `<code>${i}</code>`).join(' ');
+  $('segTags').innerHTML = s.high_segments.map(x => tag(x.index, x.status)).join('');
+  $('stateJson').textContent = JSON.stringify({
+    phase: s.phase, edge: s.edge, window: s.window,
+    high_fetch_count: s.high_fetch_count, counters: s.counters,
+    high_availability: s.high_availability, recovery: s.recovery, drop: s.drop
+  }, null, 2);
+  $('faultList').innerHTML = s.faults.length ? s.faults.map(f =>
+    `<div class="muted" style="margin-top:4px">${f.id} · ${f.rendition} seg=${f.segment} · ${f.kind}` +
+    (f.kind==='delay'?` ${f.delay_seconds}s`:'') + ` · hits=${f.hits} · once=${f.once} ` +
+    `<button class="sm danger" onclick="delFault('${f.id}')">删除</button></div>`).join('')
+    : '<span class="muted">无活动故障</span>';
+  const ev = await api('/api/events?limit=80');
+  $('events').innerHTML = ev.events.slice().reverse().map(e =>
+    `<li class="${e.type}"><span class="t">${(e.ts||'').slice(11,23)}</span><b>${e.type}</b> ${e.message}</li>`).join('');
+  refreshPlaylists(true);
+}
+
+async function refreshPlaylists(silent) {
+  const get = async (p) => { try { const r = await fetch(p); return { status:r.status, text: await r.text() }; } catch(e){ return {status:0,text:String(e)}; } };
+  const [m,l,h] = await Promise.all([get('/hls/master.m3u8'), get('/hls/low.m3u8'), get('/hls/high.m3u8')]);
+  $('pMaster').textContent = `${m.status===200?'':'HTTP '+m.status+'\n'}${m.text}`;
+  $('pLow').textContent = `${l.status===200?'':'HTTP '+l.status+'\n'}${l.text}`;
+  $('pHigh').textContent = `${h.status===200?'':'HTTP '+h.status+'\n'}${h.text}`;
+}
+
+window.delFault = async (id) => { await api('/api/faults/'+id, {method:'DELETE'}); toast('故障已删除，缺片重新排队'); refresh(); };
+
+$('adv1').onclick = async () => { await post('/api/low/advance', {count:1}); refresh(); };
+$('adv3').onclick = async () => { await post('/api/low/advance', {count:3}); refresh(); };
+$('reset').onclick = async () => { await post('/api/reset'); toast('已重置'); refresh(); };
+$('clearFaults').onclick = async () => { await post('/api/faults/clear'); toast('故障已清除'); refresh(); };
+$('retry').onclick = async () => { await post('/api/high/retry', {}); toast('已重排队'); refresh(); };
+$('refreshPl').onclick = () => refreshPlaylists();
+$('arm').onclick = async () => {
+  const body = { rendition: $('fRend').value, kind: $('fKind').value };
+  const seg = $('fSeg').value; const tm = $('fTime').value;
+  if (tm !== '') body.segment_time = parseFloat(tm); else if (seg !== '') body.segment = parseInt(seg,10);
+  body.delay_seconds = parseFloat($('fDelay').value || '0');
+  body.once = $('fOnce').checked;
+  try { const r = await post('/api/faults', body); toast('已武装 ' + r.rule.id); refresh(); } catch(e){}
+};
+$('fKind').onchange = () => { $('fOnce').checked = $('fKind').value === 'delay'; };
+$('auto').onchange = () => {
+  if ($('auto').checked) { timer = setInterval(refresh, 1000); } else { clearInterval(timer); }
+};
+refresh();
+timer = setInterval(refresh, 1000);
+</script>
+</body>
+</html>

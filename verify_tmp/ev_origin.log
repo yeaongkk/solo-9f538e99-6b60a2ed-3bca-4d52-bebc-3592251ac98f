@@ -1,0 +1,70 @@
+[origin] HLS drill origin listening on http://0.0.0.0:8081 media=/workspace/media segments=12
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_000.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_000.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_002.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_001.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_001.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 GET /high/seg_002.ts -> 200 599908 bytes
+[origin] all faults and counters cleared
+[origin 08:12:11] 127.0.0.1 "POST /admin/faults/clear HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_001.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_002.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_001.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_000.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_002.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 GET /high/seg_000.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_003.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_003.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_004.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_004.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_005.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /high/seg_005.ts -> 200 599908 bytes
+[origin 08:12:11] 127.0.0.1 "GET /low/seg_000.ts HTTP/1.1" 200 -
+[origin 08:12:11] 127.0.0.1 GET /low/seg_000.ts -> 200 149836 bytes
+[origin] fault armed: f-03b6ecca high seg=4 error delay=1.0s once=False
+[origin 08:12:11] 127.0.0.1 "POST /admin/faults HTTP/1.1" 201 -
+[origin 08:12:11] 127.0.0.1 INJECTED ERROR high seg=4 -> 500 (rule f-03b6ecca)
+[origin 08:12:11] 127.0.0.1 "GET /high/seg_004.ts HTTP/1.1" 500 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_006.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_006.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_007.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_007.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /admin/faults HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 "DELETE /admin/faults/f-03b6ecca HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_004.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_004.ts -> 200 599908 bytes
+[origin] fault armed: f-ce1b3e14 high seg=7 error delay=1.0s once=False
+[origin 08:12:12] 127.0.0.1 "POST /admin/faults HTTP/1.1" 201 -
+[origin 08:12:12] 127.0.0.1 INJECTED ERROR high seg=7 -> 500 (rule f-ce1b3e14)
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_007.ts HTTP/1.1" 500 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_008.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_008.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_009.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_009.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_010.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_010.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_011.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_011.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 INJECTED ERROR high seg=7 -> 500 (rule f-ce1b3e14)
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_007.ts HTTP/1.1" 500 -
+[origin] all faults and counters cleared
+[origin 08:12:12] 127.0.0.1 "POST /admin/faults/clear HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_002.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_001.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_002.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_000.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_001.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 GET /high/seg_000.ts -> 200 599908 bytes
+[origin] fault armed: f-89a783d7 high seg=4 delay delay=3.0s once=True
+[origin 08:12:12] 127.0.0.1 "POST /admin/faults HTTP/1.1" 201 -
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_003.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_003.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 INJECTED DELAY high seg=4 for 3.00s (rule f-89a783d7, once=True)
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_005.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_005.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_006.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_006.ts -> 200 599908 bytes
+[origin 08:12:12] 127.0.0.1 "GET /high/seg_007.ts HTTP/1.1" 200 -
+[origin 08:12:12] 127.0.0.1 GET /high/seg_007.ts -> 200 599908 bytes
+[origin 08:12:15] 127.0.0.1 "GET /high/seg_004.ts HTTP/1.1" 200 -
+[origin 08:12:15] 127.0.0.1 GET /high/seg_004.ts -> 200 599908 bytes (delayed)

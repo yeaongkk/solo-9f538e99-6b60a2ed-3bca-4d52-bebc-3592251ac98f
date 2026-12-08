@@ -1,0 +1,14 @@
+.git
+.gitignore
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.venv/
+venv/
+verify_tmp/
+/tmp/
+*.log
+.DS_Store
+# The verification harness and demo scripts are not needed inside images,
+# but keep them in the build context for local tooling.

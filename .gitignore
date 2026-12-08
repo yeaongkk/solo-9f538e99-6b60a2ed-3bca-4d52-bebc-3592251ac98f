@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+verify_tmp/
+/tmp/
+*.log
+.DS_Store
+# Keep the committed verification evidence logs.
+!docs/verification/*.log

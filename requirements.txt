@@ -1,0 +1,5 @@
+# Versions verified end-to-end in this delivery (Python 3.11 local run; the
+# Docker image uses python:3.12-slim with the same pins and binary wheels).
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.14.4

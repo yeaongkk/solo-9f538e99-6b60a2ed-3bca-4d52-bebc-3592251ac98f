@@ -1,0 +1,54 @@
+[INFO] target drill=http://localhost:8000 origin=http://localhost:8081 media=media
+[PASS] GET /healthz 200
+[PASS] GET /docs serves Swagger UI
+[PASS] GET /console serves control panel
+[PASS] OpenAPI exposes all drill routes
+[PASS] reset -> edge=0 phase=idle counters=0 (reset response)
+[PASS] high tier prefetches seg 0-2 ahead of low edge
+[PASS] high_fetch_count counts real origin GETs (>=3)
+[PASS] idle master lists only the low variant
+[PASS] advance +1 -> edge=1
+[PASS] advance +1 -> edge=2
+[PASS] advance +1 -> edge=3
+[PASS] edge=3 -> phase healthy window=[0,3)
+[PASS] healthy master lists BOTH variants
+[PASS] both variant playlists 200
+[PASS] two tiers expose the SAME window indices [0,1,2]
+[PASS] window metadata consistent (sequence=0, same PDT, 2s EXTINF)
+[PASS] all 6 listed segments downloadable (byte-identical to origin)
+[PASS] arm error fault on high seg 4
+[PASS] edge=4 window [1,4) excludes faulted seg4 -> still healthy
+[PASS] edge=5 window [2,5) includes seg4 -> HIGH DROPPED
+[PASS] dropped master EXITS high variant (only low listed)
+[PASS] high.m3u8 returns 503 with missing detail while dropped
+[PASS] low playlist keeps advancing and stays available at edge=5
+[PASS] low seg_004 still downloadable during high drop
+[PASS] DELETE fault rule
+[PASS] recovery via gap_filled at step 5 with timestamp
+[PASS] recovery caused additional real high fetch attempts
+[PASS] recovered master lists both variants again
+[PASS] post-recovery windows identical [2,3,4]
+[PASS] filled high seg_004 downloadable and byte-identical
+[PASS] arm persistent error fault on high seg 7
+[PASS] edge=7 window [4,7) excludes seg7 -> healthy while fault retries
+[PASS] edge=8 -> DROPPED with missing seg7
+[PASS] still dropped at edge=10 window [7,10) contains never-fetched seg7
+[PASS] seg7 gap aged out at edge=11 -> recovery gap_aged_out
+[PASS] seg7 was never successfully read (fault persisted)
+[PASS] after age-out recovery windows are [8,11) and both playlists serve
+[PASS] aged window segments 8 both tiers downloadable
+[PASS] aged window segments 9 both tiers downloadable
+[PASS] aged window segments 10 both tiers downloadable
+[PASS] arm one-shot delay 3s on high seg 4
+[PASS] rapid advances reach edge=5 with seg4 still missing -> dropped
+[PASS] late delayed segment arrives -> gap_filled recovery
+[PASS] delayed seg4 needed exactly one fetch attempt (one-shot)
+[PASS] event timing proves real origin delay (>=2.5s measured)
+[PASS] origin stats record the delayed hit exactly once
+[PASS] final sweep: master has both and every listed segment downloads
+
+========================================================================
+SCENARIO RESULT: 47/47 checks passed
+HEADLINE METRICS: high_fetch_count=8 recovered_at=2026-12-07T08:10:46.870+00:00
+REPORT: verify_tmp/compose_like_report.json
+========================================================================

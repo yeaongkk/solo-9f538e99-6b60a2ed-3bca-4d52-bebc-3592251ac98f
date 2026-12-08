@@ -1,0 +1,193 @@
+{
+  "format": "hls-drill-ts-samples/1",
+  "segment_count": 12,
+  "segment_duration": 2.0,
+  "window_size": 3,
+  "program_epoch": "2026-12-07T00:00:00+00:00",
+  "renditions": {
+    "low": {
+      "label": "low-360p",
+      "bandwidth": 600000,
+      "width": 640,
+      "height": 360,
+      "target_bytes": 150000
+    },
+    "high": {
+      "label": "high-720p",
+      "bandwidth": 2400000,
+      "width": 1280,
+      "height": 720,
+      "target_bytes": 600000
+    }
+  },
+  "segments": [
+    {
+      "index": 0,
+      "start": 0.0,
+      "end": 2.0,
+      "files": {
+        "low": "low/seg_000.ts",
+        "high": "high/seg_000.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 0
+    },
+    {
+      "index": 1,
+      "start": 2.0,
+      "end": 4.0,
+      "files": {
+        "low": "low/seg_001.ts",
+        "high": "high/seg_001.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 180000
+    },
+    {
+      "index": 2,
+      "start": 4.0,
+      "end": 6.0,
+      "files": {
+        "low": "low/seg_002.ts",
+        "high": "high/seg_002.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 360000
+    },
+    {
+      "index": 3,
+      "start": 6.0,
+      "end": 8.0,
+      "files": {
+        "low": "low/seg_003.ts",
+        "high": "high/seg_003.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 540000
+    },
+    {
+      "index": 4,
+      "start": 8.0,
+      "end": 10.0,
+      "files": {
+        "low": "low/seg_004.ts",
+        "high": "high/seg_004.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 720000
+    },
+    {
+      "index": 5,
+      "start": 10.0,
+      "end": 12.0,
+      "files": {
+        "low": "low/seg_005.ts",
+        "high": "high/seg_005.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 900000
+    },
+    {
+      "index": 6,
+      "start": 12.0,
+      "end": 14.0,
+      "files": {
+        "low": "low/seg_006.ts",
+        "high": "high/seg_006.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1080000
+    },
+    {
+      "index": 7,
+      "start": 14.0,
+      "end": 16.0,
+      "files": {
+        "low": "low/seg_007.ts",
+        "high": "high/seg_007.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1260000
+    },
+    {
+      "index": 8,
+      "start": 16.0,
+      "end": 18.0,
+      "files": {
+        "low": "low/seg_008.ts",
+        "high": "high/seg_008.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1440000
+    },
+    {
+      "index": 9,
+      "start": 18.0,
+      "end": 20.0,
+      "files": {
+        "low": "low/seg_009.ts",
+        "high": "high/seg_009.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1620000
+    },
+    {
+      "index": 10,
+      "start": 20.0,
+      "end": 22.0,
+      "files": {
+        "low": "low/seg_010.ts",
+        "high": "high/seg_010.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1800000
+    },
+    {
+      "index": 11,
+      "start": 22.0,
+      "end": 24.0,
+      "files": {
+        "low": "low/seg_011.ts",
+        "high": "high/seg_011.ts"
+      },
+      "sizes": {
+        "low": 149836,
+        "high": 599908
+      },
+      "pts": 1980000
+    }
+  ]
+}

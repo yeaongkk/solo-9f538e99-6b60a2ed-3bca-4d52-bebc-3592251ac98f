@@ -1,0 +1,75 @@
+name: workspace
+services:
+  drill:
+    restart: unless-stopped
+    container_name: hls-drill-drill
+    environment:
+      DRILL_FETCH_TIMEOUT: "20"
+      DRILL_MAX_ATTEMPTS: "3"
+      DRILL_POLL_INTERVAL: "0.1"
+      DRILL_PREFETCH_AHEAD: "2"
+      ORIGIN_BASE_URL: http://origin:8081
+    image: hls-drill-fastapi:1.0
+    networks:
+      default: null
+    build:
+      context: /workspace
+      dockerfile: Dockerfile
+    depends_on:
+      origin:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',
+          timeout=3).status == 200 else 1)
+      timeout: 4s
+      interval: 5s
+      retries: 10
+      start_period: 3s
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+  origin:
+    restart: unless-stopped
+    container_name: hls-drill-origin
+    environment:
+      MEDIA_DIR: /media
+      ORIGIN_PORT: "8081"
+      SEGMENT_COUNT: "12"
+    image: hls-drill-origin:1.0
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: /workspace/media
+        target: /media
+        read_only: true
+        bind: {}
+    build:
+      context: /workspace
+      dockerfile: origin/Dockerfile
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8081/healthz',
+          timeout=3).status == 200 else 1)
+      timeout: 4s
+      interval: 5s
+      retries: 10
+      start_period: 2s
+    ports:
+      - mode: ingress
+        target: 8081
+        published: "8081"
+        protocol: tcp
+networks:
+  default:
+    name: workspace_default

@@ -1,0 +1,292 @@
+{
+  "base_url": "http://127.0.0.1:18000",
+  "origin_url": "http://127.0.0.1:18081",
+  "ran_at": "2026-12-07T08:21:50+0000",
+  "passed": true,
+  "total_checks": 52,
+  "failed_checks": 0,
+  "metrics": {
+    "prefetch_fetch_count": 3,
+    "fetch_count_at_first_drop": 9,
+    "dropped_at_1": "2026-12-07T08:21:46.709+00:00",
+    "recovered_at_fill": "2026-12-07T08:21:46.722+00:00",
+    "recovery_fill_seconds": 0.013,
+    "fetch_count_after_fill": 10,
+    "dropped_at_2": "2026-12-07T08:21:46.894+00:00",
+    "recovered_at_ageout": "2026-12-07T08:21:46.906+00:00",
+    "delay_recovery_at": "2026-12-07T08:21:49.942+00:00",
+    "final_high_fetch_count": 8,
+    "final_recovered_at": "2026-12-07T08:21:49.942+00:00"
+  },
+  "checks": [
+    {
+      "name": "GET /healthz 200",
+      "ok": true,
+      "detail": "200 {'ok': True, 'service': 'hls-high-late-drill', 'phase': 'idle', 'origin_base': 'http://127.0.0.1:18081'}"
+    },
+    {
+      "name": "GET /docs serves Swagger UI",
+      "ok": true,
+      "detail": "status=200 len=937"
+    },
+    {
+      "name": "GET /console serves control panel",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "OpenAPI exposes all drill routes",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "reset -> edge=0 phase=idle counters=0 (reset response)",
+      "ok": true,
+      "detail": "status=200 edge=0 phase=idle counts={'high_fetch_count': 0, 'high_fetch_success': 0, 'high_fetch_failure': 0, 'high_distinct_segments_ready': 0, 'low_proxy_requests': 0, 'high_client_serves': 0}"
+    },
+    {
+      "name": "high tier prefetches seg 0-2 ahead of low edge",
+      "ok": true,
+      "detail": "ready=[0, 1, 2]"
+    },
+    {
+      "name": "high_fetch_count counts real origin GETs (>=3)",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "idle master lists only the low variant",
+      "ok": true,
+      "detail": "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n# Drill: edge=0 window=[0,0) high=idle\n#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,NAME=\"low-360p\"\nlow.m3u8\n"
+    },
+    {
+      "name": "advance +1 -> edge=1",
+      "ok": true,
+      "detail": "status=200 edge=1"
+    },
+    {
+      "name": "advance +1 -> edge=2",
+      "ok": true,
+      "detail": "status=200 edge=2"
+    },
+    {
+      "name": "advance +1 -> edge=3",
+      "ok": true,
+      "detail": "status=200 edge=3"
+    },
+    {
+      "name": "edge=3 -> phase healthy window=[0,3)",
+      "ok": true,
+      "detail": "phase=healthy window={'start_index': 0, 'end_index_exclusive': 3, 'indices': [0, 1, 2], 'start_time_s': 0.0, 'end_time_s': 6.0}"
+    },
+    {
+      "name": "healthy master lists BOTH variants",
+      "ok": true,
+      "detail": "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n# Drill: edge=3 window=[0,3) high=healthy\n#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,NAME=\"low-360p\"\nlow.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2400000,RESOLUTION=1280x720,NAME=\"high-720p\"\nhigh.m3u8\n"
+    },
+    {
+      "name": "both variant playlists 200",
+      "ok": true,
+      "detail": "low=200 high=200"
+    },
+    {
+      "name": "two tiers expose the SAME window indices [0,1,2]",
+      "ok": true,
+      "detail": "low=[0, 1, 2] high=[0, 1, 2]"
+    },
+    {
+      "name": "window metadata consistent (sequence=0, same PDT, 2s EXTINF)",
+      "ok": true,
+      "detail": "low={'sequence': 0, 'pdt': '2026-12-07T00:00:00+00:00', 'uris': ['segments/low/seg_000.ts', 'segments/low/seg_001.ts', 'segments/low/seg_002.ts'], 'durations': [2.0, 2.0, 2.0]} high={'sequence': 0, 'pdt': '2026-12-07T00:00:00+00:00', 'uris': ['segments/high/seg_000.ts', 'segments/high/seg_001.ts', 'segments/high/seg_002.ts'], 'durations': [2.0, 2.0, 2.0]}"
+    },
+    {
+      "name": "all 6 listed segments downloadable (byte-identical to origin)",
+      "ok": true,
+      "detail": "low0:149836/149836; low1:149836/149836; low2:149836/149836; high0:599908/599908; high1:599908/599908; high2:599908/599908"
+    },
+    {
+      "name": "arm error fault on high seg 4",
+      "ok": true,
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-c7deeba7', 'rendition': 'high', 'segment': 4, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: injected 500 on high seg 4', 'created_at': 1796631706.7014945, 'hits': 0, 'active': True}}"
+    },
+    {
+      "name": "edge=4 window [1,4) excludes faulted seg4 -> still healthy",
+      "ok": true,
+      "detail": "phase=healthy window=[1, 2, 3] missing=[]"
+    },
+    {
+      "name": "edge=5 window [2,5) includes seg4 -> HIGH DROPPED",
+      "ok": true,
+      "detail": "phase=dropped missing=[4] drop={'count': 1, 'dropped_at': '2026-12-07T08:21:46.709+00:00', 'window': [2, 5], 'missing_at_drop': [4]}"
+    },
+    {
+      "name": "dropped master EXITS high variant (only low listed)",
+      "ok": true,
+      "detail": "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n# Drill: edge=5 window=[2,5) high=dropped\n# Drill: high variant EXITED (missing=[4] reason=incomplete_window)\n#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,NAME=\"low-360p\"\nlow.m3u8\n"
+    },
+    {
+      "name": "high.m3u8 returns 503 with missing detail while dropped",
+      "ok": true,
+      "detail": "status=503 body={\"detail\":{\"status\":\"dropped\",\"message\":\"high tier exited the master because the current last-three window is not fully covered\",\"window\":{\"start_index\":2,\"end_index_exclusive\":5,\"indices\":[2,3,4],\"st"
+    },
+    {
+      "name": "low playlist keeps advancing and stays available at edge=5",
+      "ok": true,
+      "detail": [
+        "#EXTM3U",
+        "#EXT-X-VERSION:3",
+        "#EXT-X-TARGETDURATION:2",
+        "#EXT-X-MEDIA-SEQUENCE:2",
+        "#EXT-X-PROGRAM-DATE-TIME:2026-12-07T00:00:04+00:00",
+        "# Drill: rendition=low window=[2,5) program_time=[4.0s,10.0s)",
+        "#EXTINF:2.000,",
+        "segments/low/seg_002.ts"
+      ]
+    },
+    {
+      "name": "low seg_004 still downloadable during high drop",
+      "ok": true,
+      "detail": "status=200 len=149836"
+    },
+    {
+      "name": "DELETE fault rule",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "recovery via gap_filled at step 5 with timestamp",
+      "ok": true,
+      "detail": "{\"recovered_at\": \"2026-12-07T08:21:46.722+00:00\", \"recovery_epoch\": 1796631706.7224903, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-07T08:21:46.709+00:00\", \"drop_duration_s\": 0.013, \"drop_missing_at_drop\": [4]}"
+    },
+    {
+      "name": "recovery caused additional real high fetch attempts",
+      "ok": true,
+      "detail": "at_drop=9 after=10"
+    },
+    {
+      "name": "recovered master lists both variants again",
+      "ok": true,
+      "detail": "master high line=True pl status=200/200"
+    },
+    {
+      "name": "post-recovery windows identical [2,3,4]",
+      "ok": true,
+      "detail": "low=[2, 3, 4] high=[2, 3, 4]"
+    },
+    {
+      "name": "filled high seg_004 downloadable and byte-identical",
+      "ok": true,
+      "detail": "status=200 len=599908"
+    },
+    {
+      "name": "arm persistent error fault on high seg 7",
+      "ok": true,
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-c7627ea1', 'rendition': 'high', 'segment': 7, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: persistent 500 on high seg 7', 'created_at': 1796631706.882924, 'hits': 0, 'active': True}}"
+    },
+    {
+      "name": "edge=7 window [4,7) excludes seg7 -> healthy while fault retries",
+      "ok": true,
+      "detail": "phase=healthy window=[4, 5, 6] missing=[]"
+    },
+    {
+      "name": "edge=8 -> DROPPED with missing seg7",
+      "ok": true,
+      "detail": "edge=8 phase=dropped missing=[7]"
+    },
+    {
+      "name": "still dropped at edge=10 window [7,10) contains never-fetched seg7",
+      "ok": true,
+      "detail": "phase=dropped window=[7, 8, 9]"
+    },
+    {
+      "name": "seg7 gap aged out at edge=11 -> recovery gap_aged_out",
+      "ok": true,
+      "detail": "{\"recovered_at\": \"2026-12-07T08:21:46.906+00:00\", \"recovery_epoch\": 1796631706.9067054, \"recovery_step\": 11, \"reason\": \"gap_aged_out\", \"trigger\": \"advance\", \"filled_index\": null, \"window\": [8, 11], \"drop_started_at\": \"2026-12-07T08:21:46.894+00:00\", \"drop_duration_s\": 0.012, \"drop_missing_at_drop\": [7]}"
+    },
+    {
+      "name": "seg7 was never successfully read (fault persisted)",
+      "ok": true,
+      "detail": "seg7={'index': 7, 'status': 'pending', 'attempts': 1, 'size': 599908, 'last_error': 'HTTP 500: {\"error\": \"injected read failure\", \"rendition\": \"high\", \"segment\": 7, \"rule_id\": \"f-c7627ea1\"}', 'fetched_at': '2026-12-07T08:21:46.711+00:00'}"
+    },
+    {
+      "name": "after age-out recovery windows are [8,11) and both playlists serve",
+      "ok": true,
+      "detail": "low=[8, 9, 10] high=[8, 9, 10]"
+    },
+    {
+      "name": "aged window segments 8 both tiers downloadable",
+      "ok": true,
+      "detail": "low=200/149836 high=200/599908"
+    },
+    {
+      "name": "aged window segments 9 both tiers downloadable",
+      "ok": true,
+      "detail": "low=200/149836 high=200/599908"
+    },
+    {
+      "name": "aged window segments 10 both tiers downloadable",
+      "ok": true,
+      "detail": "low=200/149836 high=200/599908"
+    },
+    {
+      "name": "arm one-shot delay 3s on high seg 4",
+      "ok": true,
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-917e6443', 'rendition': 'high', 'segment': 4, 'kind': 'delay', 'delay_seconds': 3.0, 'once': True, 'note': 'verify: delayed high seg 4', 'created_at': 1796631706.9350138, 'hits': 0, 'active': True}}"
+    },
+    {
+      "name": "rapid advances reach edge=5 with seg4 still missing -> dropped",
+      "ok": true,
+      "detail": "edge=5 phase=dropped avail={'ready': [0, 1, 2, 3, 5, 6], 'window_missing': [4], 'pending': [8, 9, 10, 11], 'fetching': [4, 7], 'failed': []}"
+    },
+    {
+      "name": "late delayed segment arrives -> gap_filled recovery",
+      "ok": true,
+      "detail": "{\"recovered_at\": \"2026-12-07T08:21:49.942+00:00\", \"recovery_epoch\": 1796631709.94217, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-07T08:21:46.944+00:00\", \"drop_duration_s\": 2.998, \"drop_missing_at_drop\": [4]}"
+    },
+    {
+      "name": "delayed seg4 needed exactly one fetch attempt (one-shot)",
+      "ok": true,
+      "detail": "seg4={'index': 4, 'status': 'ready', 'attempts': 1, 'size': 599908, 'last_error': None, 'fetched_at': '2026-12-07T08:21:49.942+00:00'}"
+    },
+    {
+      "name": "event timing proves real origin delay (>=2.5s measured)",
+      "ok": true,
+      "detail": "event={'seq': 24, 'ts': '2026-12-07T08:21:49.942+00:00', 'epoch': 1796631709.942142, 'type': 'high_fetch_ok', 'message': 'high seg 4 fetched: 599908 bytes in 3003.7ms (attempt 1)', 'segment': 4, 'attempt': 1, 'bytes': 599908, 'elapsed_ms': 3003.7}"
+    },
+    {
+      "name": "origin stats record the delayed hit exactly once",
+      "ok": true,
+      "detail": "bucket={'requests': 1, 'delayed': 1, 'errored': 0}"
+    },
+    {
+      "name": "final sweep: master has both and every listed segment downloads",
+      "ok": true,
+      "detail": "low2:200,low3:200,low4:200,high2:200,high3:200,high4:200"
+    },
+    {
+      "name": "GET /api/origin/stats reports origin counters",
+      "ok": true,
+      "detail": "status=200 keys=['total_requests', 'per_segment', 'rules']"
+    },
+    {
+      "name": "GET /api/events returns the event trail",
+      "ok": true,
+      "detail": "status=200 n=10"
+    },
+    {
+      "name": "POST /api/high/retry {} returns requeue list",
+      "ok": true,
+      "detail": "status=200 body={'ok': True, 'requeued': [8, 9, 10, 11]}"
+    },
+    {
+      "name": "POST /api/high/retry with empty body is accepted",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "POST /api/faults/clear clears origin rules and counters",
+      "ok": true,
+      "detail": "status=200 body={'ok': True, 'cleared': True}"
+    }
+  ]
+}
