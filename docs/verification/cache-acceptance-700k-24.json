@@ -1,0 +1,140 @@
+{
+  "base_url": "http://127.0.0.1:18042",
+  "ran_at": "2026-12-08T03:20:11+0000",
+  "memory_limit_bytes": 700000,
+  "passed": true,
+  "total_checks": 24,
+  "failed_checks": 0,
+  "metrics": {
+    "memory_limit_bytes": 700000,
+    "tiers_after_prefetch": {
+      "0": "memory",
+      "1": "disk",
+      "2": "disk"
+    },
+    "temp_file_read_bytes": 1199816,
+    "cache_write_failures": 1
+  },
+  "checks": [
+    {
+      "name": "reset 200",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "/api/state exposes the full cache section",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "cache memory_limit_bytes matches configuration",
+      "ok": true,
+      "detail": "got=700000 want=700000"
+    },
+    {
+      "name": "high tier prefetched 0..2 under the small budget",
+      "ok": true,
+      "detail": "[0, 1, 2]"
+    },
+    {
+      "name": "at least one body spilled to a temp file",
+      "ok": true,
+      "detail": "disk_entries=2 spills=2"
+    },
+    {
+      "name": "memory occupancy never exceeds the cap",
+      "ok": true,
+      "detail": "body=599908 used=599908 limit=700000"
+    },
+    {
+      "name": "temp-file write bytes equal the disk body occupancy",
+      "ok": true,
+      "detail": "write=1199816 disk=1199816"
+    },
+    {
+      "name": "spooled segments record tier=disk and a temp path",
+      "ok": true,
+      "detail": "[{\"index\": 0, \"tier\": \"memory\", \"size\": 599908, \"disk_path\": null}, {\"index\": 1, \"tier\": \"disk\", \"size\": 599908, \"disk_path\": \"/tmp/hls-drill-cache-verify-18042/high-seg-cwe_pf1x.ts.tmp\"}, {\"index\": 2, \"tier\": \"disk\", \"size\": 599908, \"disk_path\": \"/tmp/hls-drill-cache-verify-18042/high-seg-dktyvyih.ts.tmp\"}]"
+    },
+    {
+      "name": "high playlist still published (healthy) with disk-spilled bodies",
+      "ok": true,
+      "detail": "healthy"
+    },
+    {
+      "name": "high.m3u8 200 while bodies live on disk",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "all listed high segments download byte-identical (RAM + disk)",
+      "ok": true,
+      "detail": "0:200/599908; 1:200/599908; 2:200/599908"
+    },
+    {
+      "name": "temp-file read bytes account for disk-tier downloads",
+      "ok": true,
+      "detail": "read=1199816 expected_delta=1199816"
+    },
+    {
+      "name": "arm one cache write failure",
+      "ok": true,
+      "detail": "{'ok': True, 'forced_write_failures_remaining': 1}"
+    },
+    {
+      "name": "write-failed segment retried and became ready again",
+      "ok": true,
+      "detail": "{\"index\": 1, \"status\": \"ready\", \"attempts\": 2, \"size\": 599908, \"storage_tier\": \"disk\", \"last_error\": null, \"fetched_at\": \"2026-12-08T03:20:05.243+00:00\"}"
+    },
+    {
+      "name": "the write failure really hit a temp-file write",
+      "ok": true,
+      "detail": "counter=1 cache=1"
+    },
+    {
+      "name": "other ready segments kept downloading during the write failure",
+      "ok": true,
+      "detail": "[0, 2]"
+    },
+    {
+      "name": "retried segment downloads byte-identical",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "reset 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reset restarts round temp-file I/O counters",
+      "ok": true,
+      "detail": "created=2 before=6"
+    },
+    {
+      "name": "reset leaves no stale entries and disarms write injection",
+      "ok": true,
+      "detail": "{\"entry_count\": 3, \"forced_write_failures_remaining\": 0, \"write_failures\": 0}"
+    },
+    {
+      "name": "memory occupancy still within the cap after re-prefetch",
+      "ok": true,
+      "detail": "used=599908 limit=700000"
+    },
+    {
+      "name": "late in-flight body from the old round is discarded (seg4 pending)",
+      "ok": true,
+      "detail": "{\"index\": 4, \"status\": \"pending\", \"attempts\": 0, \"size\": 0, \"storage_tier\": null, \"last_error\": null, \"fetched_at\": null}"
+    },
+    {
+      "name": "a high_fetch_stale event records the discarded body",
+      "ok": true,
+      "detail": "['reset', 'high_fetch_start', 'high_fetch_start', 'high_fetch_start', 'high_fetch_ok', 'high_fetch_ok', 'high_fetch_ok', 'high_fetch_stale']"
+    },
+    {
+      "name": "no stale temp file leaked after the late body was discarded",
+      "ok": true,
+      "detail": "orphans=[] spool=2 entries=2"
+    }
+  ]
+}

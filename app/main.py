@@ -30,7 +30,7 @@ from .playlists import (
     render_master,
     render_media_playlist,
 )
-from .schemas import AdvanceIn, FaultIn, RetryIn
+from .schemas import AdvanceIn, CacheWriteFaultIn, FaultIn, RetryIn
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONSOLE_HTML = Path(__file__).with_name("console.html")
@@ -41,6 +41,13 @@ POLL_INTERVAL = float(os.environ.get("DRILL_POLL_INTERVAL", "0.1"))
 PREFETCH_AHEAD = int(os.environ.get("DRILL_PREFETCH_AHEAD", "2"))
 MAX_FETCH_ATTEMPTS = int(os.environ.get("DRILL_MAX_ATTEMPTS", "3"))
 FETCH_TIMEOUT = float(os.environ.get("DRILL_FETCH_TIMEOUT", "20"))
+# High-tier body cache: retained TS bodies stay in RAM up to this byte cap;
+# anything above it (including a single over-budget segment) is spooled to a
+# local temp file under DRILL_SPOOL_DIR.
+HIGH_CACHE_MEMORY_LIMIT = int(
+    os.environ.get("DRILL_HIGH_CACHE_MEMORY_BYTES", str(700_000)))
+HIGH_CACHE_SPOOL_DIR = os.environ.get(
+    "DRILL_SPOOL_DIR", "/tmp/hls-drill-spool")
 
 M3U8_MEDIA_TYPE = "application/vnd.apple.mpegurl; charset=utf-8"
 
@@ -59,6 +66,8 @@ def create_drill() -> Drill:
         poll_interval=POLL_INTERVAL,
         max_attempts=MAX_FETCH_ATTEMPTS,
         fetch_timeout=FETCH_TIMEOUT,
+        memory_limit_bytes=HIGH_CACHE_MEMORY_LIMIT,
+        spool_dir=HIGH_CACHE_SPOOL_DIR,
     )
 
 
@@ -86,6 +95,12 @@ app = FastAPI(
         "或继续推进让缺口滑出最近三片窗口（错过缺口）后自动恢复。\n"
         "5. `GET /api/state` 返回高档**实际取片次数** `high_fetch_count` 与"
         "**恢复时刻** `recovered_at` / `recovery`。\n\n"
+        "**高档正文缓存（内存紧张也能发高档）**：留存的 TS 正文按字节合计受可配置的"
+        "内存上限 `DRILL_HIGH_CACHE_MEMORY_BYTES` 约束，并发预取共享该额度；超额度的"
+        "正文（含单片超额度）溢写到本地临时文件但仍缓存，分片收齐存妥后才用于高档清单"
+        "发布。`/api/state` 的 `cache` 段给出内存/磁盘正文占用与临时文件实际读写字节；"
+        "`POST /api/cache/write-fault` 可注入写盘失败以验证重试，重置会清空本轮缓存并"
+        "丢弃迟到的旧片及其临时文件。\n\n"
         "也可打开 `/console` 使用无依赖的可视化控制台。"
     ),
     lifespan=lifespan,
@@ -200,6 +215,32 @@ def high_retry(body: RetryIn | None = None) -> dict[str, Any]:
         return {"ok": True, **drill().retry(segment)}
     except DrillError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post(
+    "/api/cache/write-fault",
+    tags=[TAG_CONTROL],
+    status_code=201,
+    summary="注入本地临时文件写盘失败（验证写盘失败重试路径）",
+    response_description="剩余强制写失败次数与累计写失败计数",
+)
+def arm_cache_write_fault(body: CacheWriteFaultIn) -> dict[str, Any]:
+    """Force the next N high-tier spool (temp-file) writes to fail locally.
+
+    The segment whose write fails keeps its pending/fetching lifecycle and is
+    retried under the normal backoff/max-attempt rules; every other segment
+    continues downloading and serving.
+    """
+    return {"ok": True, **drill().arm_cache_write_failures(body.count)}
+
+
+@app.get(
+    "/api/cache/write-fault",
+    tags=[TAG_OBSERVE],
+    summary="查看写盘故障注入状态（剩余次数/累计写失败）",
+)
+def cache_write_fault_status() -> dict[str, Any]:
+    return drill().cache_write_fault_status()
 
 
 @app.post("/api/reset", tags=[TAG_CONTROL], summary="重置整场演练（清故障/计数/状态）")

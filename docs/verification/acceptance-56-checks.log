@@ -1,6 +1,6 @@
-[verify-local] origin healthy on 18081
-[verify-local] drill healthy on 18000
-[INFO] target drill=http://127.0.0.1:18000 origin=http://127.0.0.1:18081 media=/workspace/media
+[verify-local] origin healthy on 18096
+[verify-local] drill healthy on 18040
+[INFO] target drill=http://127.0.0.1:18040 origin=http://127.0.0.1:18096 media=/workspace/media
 [PASS] GET /healthz 200
 [PASS] GET /docs serves Swagger UI
 [PASS] /docs uses vendored LOCAL Swagger assets (no CDN dependency)
@@ -60,7 +60,7 @@
 
 ========================================================================
 SCENARIO RESULT: 56/56 checks passed
-HEADLINE METRICS: high_fetch_count=8 recovered_at=2026-12-07T08:34:32.635+00:00
-REPORT: /workspace/verify_tmp/56_report.json
+HEADLINE METRICS: high_fetch_count=8 recovered_at=2026-12-08T03:19:56.738+00:00
+REPORT: docs/verification/acceptance-report.json
 ========================================================================
 [verify-local] servers stopped; logs in /workspace/verify_tmp/logs

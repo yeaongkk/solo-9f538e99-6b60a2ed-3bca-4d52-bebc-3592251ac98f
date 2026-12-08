@@ -1,0 +1,57 @@
+
+[1;36m=== 0. reset and prefetch under the small memory budget ===[0m
+memory_limit_bytes      : 700000
+memory_body_bytes       : 599908 (RAM bodies)
+memory_reserved_inflight: 0
+disk_body_bytes         : 1199816 (temp-file bodies)
+memory/disk entries     : 1 / 2
+temp_file_write_bytes   : 1199816
+temp_file_read_bytes    : 0
+tiers                   : [(0, 'memory'), (1, 'disk'), (2, 'disk')]
+
+[1;36m=== 1. advance to edge=3 and confirm the high playlist is still published ===[0m
+---- master.m3u8
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-INDEPENDENT-SEGMENTS
+# Drill: edge=3 window=[0,3) high=healthy
+#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,NAME="low-360p"
+low.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=2400000,RESOLUTION=1280x720,NAME="high-720p"
+high.m3u8
+---- high.m3u8
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:2
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-PROGRAM-DATE-TIME:2026-12-07T00:00:00+00:00
+# Drill: rendition=high window=[0,3) program_time=[0.0s,6.0s)
+#EXTINF:2.000,
+segments/high/seg_000.ts
+#EXTINF:2.000,
+segments/high/seg_001.ts
+#EXTINF:2.000,
+segments/high/seg_002.ts
+
+[1;36m=== 2. download a disk-spilled high segment straight from the cache ===[0m
+
+--- downloading disk-tier seg 1 ---
+HTTP 200, 599908 bytes
+temp_file_read_bytes now: 599908 (disk reads are counted; RAM reads are not)
+
+[1;36m=== 3. inject a temp-file write failure and watch the retry ===[0m
+{"ok":true,"forced_write_failures_remaining":1}
+seg 1 status= ready attempts= 2 tier= disk
+cache_write_failures: 1
+other ready segments : [0, 2, 3, 4, 5]
+
+--- other ready segments still download: ---
+another high seg HTTP 200
+
+[1;36m=== 4. reset clears this round (RAM bodies + temp files + counters) ===[0m
+entry_count            : 3
+temp_files_created     : 2 (restarted at 0 for the round)
+temp_file_write_bytes  : 1199816
+write_failures         : 0 (injection disarmed by reset)
+
+Done. Browse http://127.0.0.1:18010/docs or http://127.0.0.1:18010/console.

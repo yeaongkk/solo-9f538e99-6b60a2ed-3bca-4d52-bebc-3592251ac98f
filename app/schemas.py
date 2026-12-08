@@ -64,6 +64,17 @@ class RetryIn(BaseModel):
     )
 
 
+class CacheWriteFaultIn(BaseModel):
+    count: int = Field(
+        default=1, ge=0, le=100,
+        description="Force the next N high-tier temp-file (spool) writes to fail. "
+                    "Pass 0 to disarm any pending forced failures. The failed "
+                    "segment retries under the normal fetch rules while other "
+                    "ready segments keep downloading.",
+        examples=[1],
+    )
+
+
 class MessageOut(BaseModel):
     ok: bool = True
     message: str

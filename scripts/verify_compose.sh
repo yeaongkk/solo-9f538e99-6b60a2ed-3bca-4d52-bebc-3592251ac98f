@@ -33,6 +33,16 @@ python3 tools/http_scenario.py \
   --media-dir ./media \
   --report verify_tmp/compose_report.json
 RC=$?
+
+echo
+echo "==> two-tier cache acceptance (small memory budget, disk spill, write failure, reset)"
+python3 tools/cache_scenario.py \
+  --base-url http://localhost:8000 \
+  --origin-url http://localhost:8081 \
+  --media-dir ./media \
+  --memory-limit 700000 \
+  --report verify_tmp/compose_cache_report.json
+CACHE_RC=$?
 set -e
 
 echo
@@ -46,4 +56,8 @@ if [ "$DOWN_AFTER" -eq 1 ]; then
   docker compose down -v || true
 fi
 
-exit $RC
+if [ "$RC" -ne 0 ] || [ "$CACHE_RC" -ne 0 ]; then
+  echo "acceptance RC=$RC cache RC=$CACHE_RC" >&2
+  exit 1
+fi
+exit 0

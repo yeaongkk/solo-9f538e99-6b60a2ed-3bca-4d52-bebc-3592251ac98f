@@ -1,28 +1,28 @@
 {
-  "base_url": "http://127.0.0.1:18000",
-  "origin_url": "http://127.0.0.1:18081",
-  "ran_at": "2026-12-07T08:34:32+0000",
+  "base_url": "http://127.0.0.1:18040",
+  "origin_url": "http://127.0.0.1:18096",
+  "ran_at": "2026-12-08T03:19:56+0000",
   "passed": true,
   "total_checks": 56,
   "failed_checks": 0,
   "metrics": {
     "prefetch_fetch_count": 3,
     "fetch_count_at_first_drop": 9,
-    "dropped_at_1": "2026-12-07T08:34:29.419+00:00",
-    "recovered_at_fill": "2026-12-07T08:34:29.429+00:00",
-    "recovery_fill_seconds": 0.01,
+    "dropped_at_1": "2026-12-08T03:19:53.302+00:00",
+    "recovered_at_fill": "2026-12-08T03:19:53.322+00:00",
+    "recovery_fill_seconds": 0.02,
     "fetch_count_after_fill": 10,
-    "dropped_at_2": "2026-12-07T08:34:29.596+00:00",
-    "recovered_at_ageout": "2026-12-07T08:34:29.605+00:00",
-    "delay_recovery_at": "2026-12-07T08:34:32.635+00:00",
+    "dropped_at_2": "2026-12-08T03:19:53.505+00:00",
+    "recovered_at_ageout": "2026-12-08T03:19:53.681+00:00",
+    "delay_recovery_at": "2026-12-08T03:19:56.738+00:00",
     "final_high_fetch_count": 8,
-    "final_recovered_at": "2026-12-07T08:34:32.635+00:00"
+    "final_recovered_at": "2026-12-08T03:19:56.738+00:00"
   },
   "checks": [
     {
       "name": "GET /healthz 200",
       "ok": true,
-      "detail": "200 {'ok': True, 'service': 'hls-high-late-drill', 'phase': 'idle', 'origin_base': 'http://127.0.0.1:18081'}"
+      "detail": "200 {'ok': True, 'service': 'hls-high-late-drill', 'phase': 'idle', 'origin_base': 'http://127.0.0.1:18096'}"
     },
     {
       "name": "GET /docs serves Swagger UI",
@@ -62,7 +62,7 @@
     {
       "name": "reset -> edge=0 phase=idle counters=0 (reset response)",
       "ok": true,
-      "detail": "status=200 edge=0 phase=idle counts={'high_fetch_count': 0, 'high_fetch_success': 0, 'high_fetch_failure': 0, 'high_distinct_segments_ready': 0, 'low_proxy_requests': 0, 'high_client_serves': 0}"
+      "detail": "status=200 edge=0 phase=idle counts={'high_fetch_count': 0, 'high_fetch_success': 0, 'high_fetch_failure': 0, 'high_distinct_segments_ready': 0, 'low_proxy_requests': 0, 'high_client_serves': 0, 'cache_write_failures': 0}"
     },
     {
       "name": "high tier prefetches seg 0-2 ahead of low edge",
@@ -127,7 +127,7 @@
     {
       "name": "arm error fault on high seg 4",
       "ok": true,
-      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-28bfc042', 'rendition': 'high', 'segment': 4, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: injected 500 on high seg 4', 'created_at': 1796632469.4143023, 'hits': 0, 'active': True}}"
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-efc59650', 'rendition': 'high', 'segment': 4, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: injected 500 on high seg 4', 'created_at': 1796699993.2945244, 'hits': 0, 'active': True}}"
     },
     {
       "name": "edge=4 window [1,4) excludes faulted seg4 -> still healthy",
@@ -137,7 +137,7 @@
     {
       "name": "edge=5 window [2,5) includes seg4 -> HIGH DROPPED",
       "ok": true,
-      "detail": "phase=dropped missing=[4] drop={'count': 1, 'dropped_at': '2026-12-07T08:34:29.419+00:00', 'window': [2, 5], 'missing_at_drop': [4]}"
+      "detail": "phase=dropped missing=[4] drop={'count': 1, 'dropped_at': '2026-12-08T03:19:53.302+00:00', 'window': [2, 5], 'missing_at_drop': [4]}"
     },
     {
       "name": "dropped master EXITS high variant (only low listed)",
@@ -176,7 +176,7 @@
     {
       "name": "recovery via gap_filled at step 5 with timestamp",
       "ok": true,
-      "detail": "{\"recovered_at\": \"2026-12-07T08:34:29.429+00:00\", \"recovery_epoch\": 1796632469.4299216, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-07T08:34:29.419+00:00\", \"drop_duration_s\": 0.01, \"drop_missing_at_drop\": [4]}"
+      "detail": "{\"recovered_at\": \"2026-12-08T03:19:53.322+00:00\", \"recovery_epoch\": 1796699993.3228111, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-08T03:19:53.302+00:00\", \"drop_duration_s\": 0.02, \"drop_missing_at_drop\": [4]}"
     },
     {
       "name": "recovery caused additional real high fetch attempts",
@@ -201,7 +201,7 @@
     {
       "name": "arm persistent error fault on high seg 7",
       "ok": true,
-      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-6bf8372b', 'rendition': 'high', 'segment': 7, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: persistent 500 on high seg 7', 'created_at': 1796632469.5880716, 'hits': 0, 'active': True}}"
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-eba8dd21', 'rendition': 'high', 'segment': 7, 'kind': 'error', 'delay_seconds': 1.0, 'once': False, 'note': 'verify: persistent 500 on high seg 7', 'created_at': 1796699993.4822268, 'hits': 0, 'active': True}}"
     },
     {
       "name": "edge=7 window [4,7) excludes seg7 -> healthy while fault retries",
@@ -221,12 +221,12 @@
     {
       "name": "seg7 gap aged out at edge=11 -> recovery gap_aged_out",
       "ok": true,
-      "detail": "{\"recovered_at\": \"2026-12-07T08:34:29.605+00:00\", \"recovery_epoch\": 1796632469.605735, \"recovery_step\": 11, \"reason\": \"gap_aged_out\", \"trigger\": \"advance\", \"filled_index\": null, \"window\": [8, 11], \"drop_started_at\": \"2026-12-07T08:34:29.596+00:00\", \"drop_duration_s\": 0.009, \"drop_missing_at_drop\": [7]}"
+      "detail": "{\"recovered_at\": \"2026-12-08T03:19:53.681+00:00\", \"recovery_epoch\": 1796699993.681661, \"recovery_step\": 11, \"reason\": \"gap_aged_out\", \"trigger\": \"advance\", \"filled_index\": null, \"window\": [8, 11], \"drop_started_at\": \"2026-12-08T03:19:53.505+00:00\", \"drop_duration_s\": 0.176, \"drop_missing_at_drop\": [7]}"
     },
     {
       "name": "seg7 was never successfully read (fault persisted)",
       "ok": true,
-      "detail": "seg7={'index': 7, 'status': 'pending', 'attempts': 1, 'size': 599908, 'last_error': 'HTTP 500: {\"error\": \"injected read failure\", \"rendition\": \"high\", \"segment\": 7, \"rule_id\": \"f-6bf8372b\"}', 'fetched_at': '2026-12-07T08:34:29.421+00:00'}"
+      "detail": "seg7={'index': 7, 'status': 'pending', 'attempts': 1, 'size': 599908, 'storage_tier': None, 'last_error': 'HTTP 500: {\"error\": \"injected read failure\", \"rendition\": \"high\", \"segment\": 7, \"rule_id\": \"f-eba8dd21\"}', 'fetched_at': '2026-12-08T03:19:53.311+00:00'}"
     },
     {
       "name": "after age-out recovery windows are [8,11) and both playlists serve",
@@ -251,27 +251,27 @@
     {
       "name": "arm one-shot delay 3s on high seg 4",
       "ok": true,
-      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-d3e0b1fd', 'rendition': 'high', 'segment': 4, 'kind': 'delay', 'delay_seconds': 3.0, 'once': True, 'note': 'verify: delayed high seg 4', 'created_at': 1796632469.6300848, 'hits': 0, 'active': True}}"
+      "detail": "status=201 {'ok': True, 'rule': {'id': 'f-1afb485d', 'rendition': 'high', 'segment': 4, 'kind': 'delay', 'delay_seconds': 3.0, 'once': True, 'note': 'verify: delayed high seg 4', 'created_at': 1796699993.7140908, 'hits': 0, 'active': True}}"
     },
     {
       "name": "rapid advances reach edge=5 with seg4 still missing -> dropped",
       "ok": true,
-      "detail": "edge=5 phase=dropped avail={'ready': [0, 1, 2, 3, 5, 6], 'window_missing': [4], 'pending': [8, 9, 10, 11], 'fetching': [4, 7], 'failed': []}"
+      "detail": "edge=5 phase=dropped avail={'ready': [0, 1, 2, 3, 5], 'window_missing': [4], 'pending': [8, 9, 10, 11], 'fetching': [4, 6, 7], 'failed': []}"
     },
     {
       "name": "late delayed segment arrives -> gap_filled recovery",
       "ok": true,
-      "detail": "{\"recovered_at\": \"2026-12-07T08:34:32.635+00:00\", \"recovery_epoch\": 1796632472.635963, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-07T08:34:29.638+00:00\", \"drop_duration_s\": 2.997, \"drop_missing_at_drop\": [4]}"
+      "detail": "{\"recovered_at\": \"2026-12-08T03:19:56.738+00:00\", \"recovery_epoch\": 1796699996.738361, \"recovery_step\": 5, \"reason\": \"gap_filled\", \"trigger\": \"fetch\", \"filled_index\": 4, \"window\": [2, 5], \"drop_started_at\": \"2026-12-08T03:19:53.733+00:00\", \"drop_duration_s\": 3.005, \"drop_missing_at_drop\": [4]}"
     },
     {
       "name": "delayed seg4 needed exactly one fetch attempt (one-shot)",
       "ok": true,
-      "detail": "seg4={'index': 4, 'status': 'ready', 'attempts': 1, 'size': 599908, 'last_error': None, 'fetched_at': '2026-12-07T08:34:32.635+00:00'}"
+      "detail": "seg4={'index': 4, 'status': 'ready', 'attempts': 1, 'size': 599908, 'storage_tier': 'disk', 'last_error': None, 'fetched_at': '2026-12-08T03:19:56.738+00:00'}"
     },
     {
       "name": "event timing proves real origin delay (>=2.5s measured)",
       "ok": true,
-      "detail": "event={'seq': 26, 'ts': '2026-12-07T08:34:32.635+00:00', 'epoch': 1796632472.6359372, 'type': 'high_fetch_ok', 'message': 'high seg 4 fetched: 599908 bytes in 3002.8ms (attempt 1)', 'segment': 4, 'attempt': 1, 'bytes': 599908, 'elapsed_ms': 3002.8}"
+      "detail": "event={'seq': 26, 'ts': '2026-12-08T03:19:56.738+00:00', 'epoch': 1796699996.7383342, 'type': 'high_fetch_ok', 'message': 'high seg 4 fetched: 599908 bytes in 3003.5ms (attempt 1, tier=disk)', 'segment': 4, 'attempt': 1, 'bytes': 599908, 'elapsed_ms': 3003.5, 'tier': 'disk'}"
     },
     {
       "name": "origin stats record the delayed hit exactly once",

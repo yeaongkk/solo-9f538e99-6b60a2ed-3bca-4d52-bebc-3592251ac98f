@@ -36,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from .cache import CacheWriteError, HighCache, StaleGeneration, TIER_DISK, TIER_MEMORY
 from .media import (
     SEGMENT_COUNT,
     SEGMENT_DURATION,
@@ -86,7 +87,7 @@ def http_request(url: str, *, method: str = "GET", body: dict | None = None,
 class SegmentState:
     __slots__ = (
         "index", "status", "attempts", "size", "last_error",
-        "fetched_at", "next_retry_at",
+        "fetched_at", "next_retry_at", "storage_tier",
     )
 
     def __init__(self, index: int):
@@ -98,6 +99,8 @@ class SegmentState:
         self.last_error: str | None = None
         self.fetched_at: str | None = None
         self.next_retry_at: float = 0.0
+        # Where the retained body lives once ready: "memory" | "disk" | None.
+        self.storage_tier: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -105,6 +108,7 @@ class SegmentState:
             "status": self.status,
             "attempts": self.attempts,
             "size": self.size,
+            "storage_tier": self.storage_tier,
             "last_error": self.last_error,
             "fetched_at": self.fetched_at,
         }
@@ -123,6 +127,8 @@ class Drill:
         max_attempts: int = 3,
         fetch_timeout: float = 15.0,
         event_limit: int = 300,
+        memory_limit_bytes: int = 2_000_000,
+        spool_dir: str = "/tmp/hls-drill-spool",
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.origin_base = origin_base_url.rstrip("/")
@@ -147,7 +153,9 @@ class Drill:
         self.phase = "idle"
 
         self.high: list[SegmentState] = [SegmentState(i) for i in range(segment_count)]
-        self.store: dict[int, bytes] = {}
+        # High-tier TS bodies: in-memory up to memory_limit_bytes, otherwise
+        # spooled to local temp files (still cached even when over budget).
+        self.cache = HighCache(memory_limit_bytes, spool_dir, clock=clock)
 
         # Headline counters -------------------------------------------------
         self.high_fetch_count = 0       # actual origin GET attempts (high ingestion)
@@ -155,6 +163,7 @@ class Drill:
         self.high_fetch_failure = 0
         self.low_proxy_requests = 0     # low segment GETs performed for HLS clients
         self.high_client_serves = 0     # high segments served from the edge store
+        self.cache_write_failures = 0   # spool write failures that forced a retry
 
         # Drop / recovery bookkeeping --------------------------------------
         self.drop_count = 0
@@ -171,7 +180,8 @@ class Drill:
 
         self._event("drill_init", "drill initialized",
                     origin=self.origin_base, prefetch_ahead=prefetch_ahead,
-                    max_attempts=max_attempts)
+                    max_attempts=max_attempts,
+                    memory_limit_bytes=memory_limit_bytes, spool_dir=spool_dir)
 
     # -- lifecycle ----------------------------------------------------------
     def start(self) -> None:
@@ -187,6 +197,7 @@ class Drill:
         if self._poller is not None:
             self._poller.join(timeout=2.0)
         self._pool.shutdown(wait=False, cancel_futures=True)
+        self.cache.close()
 
     # -- events -------------------------------------------------------------
     def _event(self, kind: str, message: str, **data: Any) -> dict:
@@ -262,7 +273,8 @@ class Drill:
             st.attempts = 0
             st.last_error = None
             st.next_retry_at = 0.0
-            self.store.pop(segment, None)
+            st.storage_tier = None
+            self.cache.remove(segment)
         self._event("fault_armed",
                     f"fault {rule['id']} armed on high seg {segment}: "
                     f"{rule['kind']} (delay={rule['delay_seconds']}s once={rule['once']})",
@@ -327,6 +339,27 @@ class Drill:
             st.last_error = None
             st.next_retry_at = 0.0
 
+    # -- local spool write-failure injection (verification hook) ------------
+    def arm_cache_write_failures(self, count: int) -> dict:
+        """Force the next ``count`` temp-file writes to fail locally.
+
+        This exercises the "disk write failure -> retry under the original
+        fetch rules" path without needing root or a broken mount.
+        """
+        result = self.cache.arm_write_failures(count)
+        self._event("cache_write_fault_armed",
+                    f"armed {count} forced spool write failure(s)",
+                    **result)
+        return result
+
+    def cache_write_fault_status(self) -> dict:
+        snap = self.cache.snapshot()
+        return {
+            "forced_write_failures_remaining":
+                snap["forced_write_failures_remaining"],
+            "write_failures": snap["write_failures"],
+        }
+
     # -- low-edge progression ----------------------------------------------
     def advance(self, count: int = 1) -> dict:
         count = max(1, int(count))
@@ -352,6 +385,7 @@ class Drill:
             logger.warning("reset: origin clear failed: %s", exc)
         with self._lock:
             self.generation += 1
+            new_generation = self.generation
             self.started_at = self.clock()
             self.edge = 0
             self.phase = "idle"
@@ -360,6 +394,7 @@ class Drill:
             self.high_fetch_failure = 0
             self.low_proxy_requests = 0
             self.high_client_serves = 0
+            self.cache_write_failures = 0
             self.drop_count = 0
             self.dropped_at = None
             self._drop_epoch = None
@@ -368,7 +403,10 @@ class Drill:
             self.recovered_at = None
             self.recovery = None
             self.faults.clear()
-            self.store.clear()
+            # Clear THIS round's cache: release RAM bodies and unlink every
+            # temp file. The new generation makes late in-flight bodies from
+            # the old round get discarded (together with their temp files).
+            self.cache.reset(new_generation)
             self.events.clear()
             self._event_seq = 0
             for st in self.high:
@@ -378,6 +416,7 @@ class Drill:
                 st.last_error = None
                 st.fetched_at = None
                 st.next_retry_at = 0.0
+                st.storage_tier = None
         self._event("reset", "drill reset to initial state")
         snapshot = self.state_dict()
         # Kick eager prefetch only AFTER the zeroed snapshot is taken so the
@@ -471,7 +510,11 @@ class Drill:
             edge = self.edge
             horizon = min(self.segment_count - 1, edge + self.prefetch_ahead)
             now = self.clock()
-            due: list[int] = []
+            # Claim all due segments first, then split the currently free RAM
+            # budget fairly among them. Concurrent prefetches therefore share
+            # the memory cap; a fetch that cannot get a reservation still runs
+            # and lands straight on a temp file.
+            claimed: list[SegmentState] = []
             for i in range(0, horizon + 1):
                 st = self.high[i]
                 if st.status in ("ready", "fetching"):
@@ -481,15 +524,37 @@ class Drill:
                 if st.next_retry_at and now < st.next_retry_at:
                     continue
                 st.status = "fetching"  # claim
-                due.append(i)
-        for i in due:
-            self._pool.submit(self._fetch_high, i, gen)
+                claimed.append(st)
+            free = self.cache.memory_available()
+            total_estimate = sum(self._segment_estimate(st.index) for st in claimed)
+            due: list[tuple[int, int]] = []
+            for st in claimed:
+                want = self._segment_estimate(st.index)
+                if total_estimate > 0 and want <= free:
+                    share = min(want, max(1, free * want // total_estimate))
+                    reserved = share if self.cache.reserve_memory(share) else 0
+                else:
+                    reserved = 0
+                due.append((st.index, reserved))
+        for i, reserved in due:
+            self._pool.submit(self._fetch_high, i, gen, reserved)
 
-    def _fetch_high(self, index: int, generation: int) -> None:
+    def _segment_estimate(self, index: int) -> int:
+        """Best-known size estimate for a high segment's RAM reservation."""
+        st = self.high[index]
+        if st.size > 0:
+            return st.size
+        # All generated high samples share one padded size; use the largest
+        # already-known ready segment as a conservative estimate.
+        known = [s.size for s in self.high if s.size > 0]
+        return max(known) if known else 600_000
+
+    def _fetch_high(self, index: int, generation: int, reserved: int = 0) -> None:
         try:
-            self._fetch_one(index, generation)
+            self._fetch_one(index, generation, reserved)
         except Exception as exc:  # noqa: BLE001 - never kill worker
             logger.exception("high fetch %s crashed: %s", index, exc)
+            self.cache.release_reservation(reserved)
             with self._lock:
                 if generation == self.generation and self.high[index].status == "fetching":
                     st = self.high[index]
@@ -497,10 +562,11 @@ class Drill:
                     st.last_error = f"worker crash: {exc}"[:300]
             self.evaluate(trigger="fetch")
 
-    def _fetch_one(self, index: int, generation: int) -> None:
+    def _fetch_one(self, index: int, generation: int, reserved: int = 0) -> None:
         url = f"{self.origin_base}/high/seg_{index:03d}.ts"
         with self._lock:
             if generation != self.generation:
+                self.cache.release_reservation(reserved)
                 return
             st = self.high[index]
             st.attempts += 1
@@ -508,54 +574,95 @@ class Drill:
             attempt = st.attempts
         self._event("high_fetch_start",
                     f"GET high/seg_{index:03d}.ts (attempt {attempt})",
-                    segment=index, attempt=attempt, url=url)
+                    segment=index, attempt=attempt, url=url,
+                    planned_tier=TIER_MEMORY if reserved > 0 else TIER_DISK)
         t0 = time.monotonic()
         status, raw = http_request(url, timeout=self.fetch_timeout)
         elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
 
         if status == 200 and raw and raw[0] == TS_SYNC and len(raw) % 188 == 0:
+            try:
+                # The body is fully received; commit it to the two-tier cache.
+                # Placement (RAM vs temp file) is decided here against the
+                # current shared budget; an over-budget segment still caches.
+                entry = self.cache.put(
+                    index, raw, generation=generation, reserved=reserved)
+            except StaleGeneration:
+                # Reset happened while the GET was in flight: the late body is
+                # discarded (its temp file, if any, is unlinked inside put).
+                self._event("high_fetch_stale",
+                            f"high seg {index} body arrived after reset; discarded",
+                            segment=index, generation=generation)
+                return
+            except CacheWriteError as exc:
+                # Disk write failed: no body is retained. Apply the ORIGINAL
+                # retry rules (backoff / max attempts); other segments keep
+                # downloading independently on the worker pool.
+                self.cache.release_reservation(reserved)
+                self._handle_fetch_failure(
+                    index, generation, attempt, f"cache write failed: {exc}",
+                    elapsed_ms, write_failure=True)
+                return
             with self._lock:
                 if generation != self.generation:
+                    # Reset between cache commit and state update: drop the
+                    # just-committed body (temp file included) and bail out.
+                    self.cache.remove(index)
                     return
                 st = self.high[index]
                 st.status = "ready"
-                st.size = len(raw)
+                st.size = entry.size
+                st.storage_tier = entry.tier
                 st.last_error = None
                 st.fetched_at = iso_now(self.clock())
                 st.next_retry_at = 0.0
-                self.store[index] = raw
                 self.high_fetch_success += 1
             self._event("high_fetch_ok",
-                        f"high seg {index} fetched: {len(raw)} bytes in {elapsed_ms}ms "
-                        f"(attempt {attempt})",
-                        segment=index, attempt=attempt, bytes=len(raw),
-                        elapsed_ms=elapsed_ms)
+                        f"high seg {index} fetched: {entry.size} bytes in {elapsed_ms}ms "
+                        f"(attempt {attempt}, tier={entry.tier})",
+                        segment=index, attempt=attempt, bytes=entry.size,
+                        elapsed_ms=elapsed_ms, tier=entry.tier)
             self.evaluate(trigger="fetch", filled_index=index)
             return
 
+        # HTTP/transport failure or malformed TS: release any RAM reservation
+        # and fall back to the normal retry rules.
+        self.cache.release_reservation(reserved)
         err = f"HTTP {status}" if status != 200 else "bad TS payload"
         detail = raw[:160].decode("utf-8", "replace") if raw else ""
+        self._handle_fetch_failure(index, generation, attempt,
+                                   f"{err}: {detail}", elapsed_ms)
+
+    def _handle_fetch_failure(self, index: int, generation: int, attempt: int,
+                              error: str, elapsed_ms: float, *,
+                              write_failure: bool = False) -> None:
         with self._lock:
             if generation != self.generation:
                 return
             st = self.high[index]
-            st.last_error = f"{err}: {detail}"[:300]
+            st.last_error = error[:300]
             self.high_fetch_failure += 1
+            if write_failure:
+                self.cache_write_failures += 1
             if st.attempts >= self.max_attempts:
                 st.status = "failed"
+                st.storage_tier = None
                 self._event("high_fetch_failed_terminal",
                             f"high seg {index} failed permanently after {st.attempts} attempts: {st.last_error}",
                             segment=index, attempts=st.attempts, error=st.last_error,
-                            elapsed_ms=elapsed_ms)
+                            elapsed_ms=elapsed_ms, write_failure=write_failure)
             else:
                 st.status = "pending"
+                st.storage_tier = None
                 backoff = min(2.0, 0.25 * (2 ** (st.attempts - 1)))
                 st.next_retry_at = self.clock() + backoff
+                kind = "spool write failure" if write_failure else "fetch failure"
                 self._event("high_fetch_retry",
-                            f"high seg {index} attempt {attempt} failed ({err}); "
+                            f"high seg {index} attempt {attempt} failed ({kind}); "
                             f"retry in {backoff:.2f}s",
                             segment=index, attempt=attempt, error=st.last_error,
-                            next_retry_in_s=backoff, elapsed_ms=elapsed_ms)
+                            next_retry_in_s=backoff, elapsed_ms=elapsed_ms,
+                            write_failure=write_failure)
         self.evaluate(trigger="fetch")
 
     # -- segment delivery to HLS clients ------------------------------------
@@ -576,13 +683,19 @@ class Drill:
             raise DrillError("segment out of range")
         with self._lock:
             st = self.high[index]
-            data = self.store.get(index)
-            ready = st.status == "ready" and data is not None
+            entry = self.cache.get_entry(index)
+            ready = st.status == "ready" and entry is not None
             if ready:
                 self.high_client_serves += 1
         if not ready:
             raise SegmentNotReady("high", index)
-        return data  # type: ignore[return-value]
+        # The body is read from the retained location: RAM directly, or the
+        # local temp file for spooled (over-budget) segments. Disk reads are
+        # counted by the cache as actual temp-file read bytes.
+        data = self.cache.read(index)
+        if data is None:
+            raise SegmentNotReady("high", index)
+        return data
 
     # -- state snapshot ------------------------------------------------------
     def state_dict(self) -> dict[str, Any]:
@@ -630,7 +743,11 @@ class Drill:
                     "high_distinct_segments_ready": len(ready),
                     "low_proxy_requests": self.low_proxy_requests,
                     "high_client_serves": self.high_client_serves,
+                    "cache_write_failures": self.cache_write_failures,
                 },
+                # Two-tier body cache: RAM budget, disk spill and actual
+                # temp-file read/write bytes.
+                "cache": self.cache.snapshot(),
                 "high_availability": {
                     "ready": ready,
                     "window_missing": missing,

@@ -126,6 +126,24 @@
         <div class="stat"><div class="k">掉档次数 / 最近掉档时刻</div><div class="v small" id="kDrop">–</div></div>
       </div>
     </div>
+
+    <div class="card">
+      <h2>④ 高档正文缓存（内存上限 + 本地临时文件）</h2>
+      <div class="grid2">
+        <div class="stat"><div class="k">内存上限 memory_limit_bytes</div><div class="v small" id="cLimit">–</div></div>
+        <div class="stat"><div class="k">内存正文 / 在途预留</div><div class="v small" id="cMem">–</div></div>
+        <div class="stat"><div class="k">磁盘正文（临时文件）</div><div class="v small" id="cDisk">–</div></div>
+        <div class="stat"><div class="k">内存片 / 磁盘片</div><div class="v small" id="cTiers">–</div></div>
+        <div class="stat"><div class="k">临时文件实际写字节</div><div class="v small" id="cWrite">–</div></div>
+        <div class="stat"><div class="k">临时文件实际读字节</div><div class="v small" id="cRead">–</div></div>
+      </div>
+      <p class="muted" style="margin:8px 0 6px" id="cSpool"></p>
+      <div class="row">
+        <button class="danger sm" id="armWriteFault">注入 1 次写盘失败</button>
+        <button class="ok sm" id="disarmWriteFault">解除写盘注入</button>
+      </div>
+      <p class="muted" style="margin-bottom:0">单片超过额度也缓存（落临时文件）；写盘失败按原退避规则重试，其他就绪片照常下载。</p>
+    </div>
   </section>
 
   <section>
@@ -180,9 +198,17 @@ async function post(path, body) {
   catch (e) { toast('请求失败: ' + e.message, true); throw e; }
 }
 
-function tag(i, st) {
+function tag(i, st, tier) {
   const cls = st === 'ready' ? 'ready' : (st === 'failed' ? 'failed' : 'pending');
-  return `<span class="tag ${cls}">${i}·${st}</span>`;
+  const where = st === 'ready' ? (tier === 'disk' ? '·盘' : '·内存') : '';
+  return `<span class="tag ${cls}">${i}·${st}${where}</span>`;
+}
+
+function fmtBytes(n) {
+  if (n == null) return '–';
+  if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MiB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KiB';
+  return n + ' B';
 }
 
 async function refresh() {
@@ -197,11 +223,25 @@ async function refresh() {
   $('kReason').textContent = s.recovery ? `${s.recovery.reason} @step ${s.recovery.recovery_step}（${s.recovery.drop_duration_s}s）` : '—';
   $('kDrop').textContent = `${s.drop.count} 次 / ${s.drop.dropped_at || '—'}`;
   $('windowLine').innerHTML = '窗口分片: ' + s.window.indices.map(i => `<code>${i}</code>`).join(' ');
-  $('segTags').innerHTML = s.high_segments.map(x => tag(x.index, x.status)).join('');
+  const tierByIndex = {};
+  (s.cache && s.cache.segments || []).forEach(x => { tierByIndex[x.index] = x.tier; });
+  $('segTags').innerHTML = s.high_segments.map(x => tag(x.index, x.status, tierByIndex[x.index])).join('');
+  if (s.cache) {
+    const c = s.cache;
+    $('cLimit').textContent = fmtBytes(c.memory_limit_bytes);
+    $('cMem').textContent = `${fmtBytes(c.memory_body_bytes)} / 预留 ${fmtBytes(c.memory_reserved_inflight_bytes)}`;
+    $('cDisk').textContent = `${fmtBytes(c.disk_body_bytes)}（${c.disk_entry_count} 片）`;
+    $('cTiers').textContent = `${c.memory_entry_count} / ${c.disk_entry_count}`;
+    $('cWrite').textContent = fmtBytes(c.temp_file_write_bytes);
+    $('cRead').textContent = fmtBytes(c.temp_file_read_bytes);
+    $('cSpool').textContent = `spool: ${c.spool_dir} · 溢盘 ${c.spill_to_disk_count} 次 · ` +
+      `写失败 ${c.write_failures} · 待注入 ${c.forced_write_failures_remaining}`;
+  }
   $('stateJson').textContent = JSON.stringify({
     phase: s.phase, edge: s.edge, window: s.window,
     high_fetch_count: s.high_fetch_count, counters: s.counters,
-    high_availability: s.high_availability, recovery: s.recovery, drop: s.drop
+    high_availability: s.high_availability, recovery: s.recovery, drop: s.drop,
+    cache: s.cache
   }, null, 2);
   $('faultList').innerHTML = s.faults.length ? s.faults.map(f =>
     `<div class="muted" style="margin-top:4px">${f.id} · ${f.rendition} seg=${f.segment} · ${f.kind}` +
@@ -239,6 +279,12 @@ $('arm').onclick = async () => {
   try { const r = await post('/api/faults', body); toast('已武装 ' + r.rule.id); refresh(); } catch(e){}
 };
 $('fKind').onchange = () => { $('fOnce').checked = $('fKind').value === 'delay'; };
+$('armWriteFault').onclick = async () => {
+  try { const r = await post('/api/cache/write-fault', {count:1}); toast('已武装写盘失败，剩余 ' + r.forced_write_failures_remaining); refresh(); } catch(e){}
+};
+$('disarmWriteFault').onclick = async () => {
+  try { await post('/api/cache/write-fault', {count:0}); toast('已解除写盘注入'); refresh(); } catch(e){}
+};
 $('auto').onchange = () => {
   if ($('auto').checked) { timer = setInterval(refresh, 1000); } else { clearInterval(timer); }
 };

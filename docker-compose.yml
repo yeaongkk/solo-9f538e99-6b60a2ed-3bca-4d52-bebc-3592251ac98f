@@ -52,6 +52,16 @@ services:
       DRILL_PREFETCH_AHEAD: "2"
       DRILL_MAX_ATTEMPTS: "3"
       DRILL_FETCH_TIMEOUT: "20"
+      # High-tier body cache. A high TS sample is ~600KB; with this tight
+      # 700KB cap only one body stays in RAM and the rest spill to the
+      # tmpfs spool dir, so the /docs demo visibly exercises disk caching
+      # while the high playlist keeps being published.
+      DRILL_HIGH_CACHE_MEMORY_BYTES: "700000"
+      DRILL_SPOOL_DIR: /tmp/hls-drill-spool
+    # In-memory tmpfs for spilled TS temp files. Remove this mount to use the
+    # container's writable layer instead; the engine works either way.
+    tmpfs:
+      - /tmp/hls-drill-spool:size=64m,mode=1777
     healthcheck:
       test:
         - CMD

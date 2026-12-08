@@ -5,13 +5,17 @@ services:
     container_name: hls-drill-drill
     environment:
       DRILL_FETCH_TIMEOUT: "20"
+      DRILL_HIGH_CACHE_MEMORY_BYTES: "700000"
       DRILL_MAX_ATTEMPTS: "3"
       DRILL_POLL_INTERVAL: "0.1"
       DRILL_PREFETCH_AHEAD: "2"
+      DRILL_SPOOL_DIR: /tmp/hls-drill-spool
       ORIGIN_BASE_URL: http://origin:8081
     image: hls-drill-fastapi:1.0
     networks:
       default: null
+    tmpfs:
+      - /tmp/hls-drill-spool:size=64m,mode=1777
     build:
       context: /workspace
       dockerfile: Dockerfile

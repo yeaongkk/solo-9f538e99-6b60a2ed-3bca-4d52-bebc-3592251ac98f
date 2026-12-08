@@ -1,0 +1,33 @@
+[verify-cache] origin healthy on 18098
+[verify-cache] drill healthy on 18042 (memory_limit=700000 spool=/tmp/hls-drill-cache-verify-18042)
+[INFO] cache scenario target=http://127.0.0.1:18042 media=/workspace/media limit=700000
+[PASS] reset 200
+[PASS] /api/state exposes the full cache section
+[PASS] cache memory_limit_bytes matches configuration
+[PASS] high tier prefetched 0..2 under the small budget
+[PASS] at least one body spilled to a temp file
+[PASS] memory occupancy never exceeds the cap
+[PASS] temp-file write bytes equal the disk body occupancy
+[PASS] spooled segments record tier=disk and a temp path
+[PASS] high playlist still published (healthy) with disk-spilled bodies
+[PASS] high.m3u8 200 while bodies live on disk
+[PASS] all listed high segments download byte-identical (RAM + disk)
+[PASS] temp-file read bytes account for disk-tier downloads
+[PASS] arm one cache write failure
+[PASS] write-failed segment retried and became ready again
+[PASS] the write failure really hit a temp-file write
+[PASS] other ready segments kept downloading during the write failure
+[PASS] retried segment downloads byte-identical
+[PASS] reset 200
+[PASS] reset restarts round temp-file I/O counters
+[PASS] reset leaves no stale entries and disarms write injection
+[PASS] memory occupancy still within the cap after re-prefetch
+[PASS] late in-flight body from the old round is discarded (seg4 pending)
+[PASS] a high_fetch_stale event records the discarded body
+[PASS] no stale temp file leaked after the late body was discarded
+
+========================================================================
+CACHE SCENARIO RESULT: 24/24 checks passed
+REPORT: docs/verification/cache-acceptance-700k-24.json
+========================================================================
+[verify-cache] servers stopped; spool=/tmp/hls-drill-cache-verify-18042
